@@ -1,0 +1,8 @@
+.page-content.terminal-unavailable {
+  display: flex;
+  flex-direction: column;
+}
+.terminal-canvas {
+  flex: 1;
+  background: var(--f7-page-bg-color);
+}

@@ -1,0 +1,12 @@
+{
+  "name": "neocloud-terminal",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "node scripts/vendor-framework7.mjs",
+    "check": "node --check app/public/app.js"
+  },
+  "dependencies": {
+    "framework7": "9.4.0"
+  }
+}

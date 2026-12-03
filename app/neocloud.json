@@ -1,8 +1,10 @@
 {
-  "app": "starter",
-  "name": "NeoCloud starter",
-  "version": "0.0.0-dev",
-  "description": "A minimal NeoCloud HTTP application.",
+  "app": "terminal",
+  "name": "Terminal",
+  "description": "Open a terminal session on the attached machine.",
+  "version": "0.1.0-dev",
   "entry": "main.luau",
-  "apis": ["neocloud:http"]
+  "apis": [
+    "neocloud:http"
+  ]
 }
