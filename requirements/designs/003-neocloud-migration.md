@@ -2,37 +2,28 @@
 type: design
 ---
 
-# Terminal NeoCloud migration
+# Terminal in Fleet
 
 ![Approved Terminal design on iPhone and iPad](images/approved-os27.png)
 
 This is the Terminal comparison from the [approved OS 27 design packet](https://github.com/flying-dice/neocloud-apps/blob/bfb6c0c06ed44d9dfe0c6b226ed6769508f802b2/design/2026-12-03-migration-review/README.md). [Product owner approval](https://flying-dice.atlassian.net/browse/NEOC-580)
 
-## Terminal session startup state
+The Fleet window has a title, Session and session actions over one dark terminal. Touch keys remain visible on compact widths and on devices reporting touch input. The outer chrome follows the host appearance. Existing output stays visible during reconnect, after exit and when a replacement confirmation is open. Restart and multiline paste require confirmation with Cancel focused by default.
 
-The dark terminal canvas stays empty when a session provider is missing. The status bar says why and offers a retry. It accepts no input before a shell is available.
+## Operator access
 
-GET /api/session returns 503 with pty-provider-unavailable. No command, input, PTY or agent endpoints are registered.
+Terminal opens the operator-configured executable in the operator-configured directory on a PTY. The provider runs as its authorized host account and sets TERM to xterm-256color. The app requires an application access code, held only in document memory. A reload asks for it again. Each document gets its own window identity. A reload creates a new identity and closes the previous session where the browser can reach the host. Authenticated routes bind sessions to the principal and window. The provider is reached over loopback with its own credential. Opening takes no arguments. Terminal exposes no agent operations.
 
-## Host dependency
+When access is not configured or no provider is reachable, Terminal shows the reason and Try Again without accepting terminal input. The terminal accepts input once the session opens. Browser text sizing scales with the page font size. After a session opens, the app polls for output, queues bounded input, sends size updates and resumes with the same output offset after a transient failure. If the host no longer recognizes the session, the current output remains readable and New Session starts fresh. The browser reports any unconfirmed in-flight write on disconnect. Input typed while away stays queued for reconnect.
 
-The local NeoCloud node at port 8080 reported no native modules in GET /api/platform and no configured adapters in GET /api/adapters. NeoCloud restricts host capabilities to operator-installed and granted native modules. The current Luau adapter port is for telemetry. [NeoCloud runtime and native modules](https://github.com/flying-dice/neoc/blob/ff2d67937474ae9700c2d4281f2576a8644ac9a5/crates/neocloud/README.md#native-modules)
+## Qualified provider limits
 
-**Missing functionality.** Starting, attaching and ending PTY sessions, input and output, touch keys, clipboard confirmations, resize, reconnect and session lifetime.
+The provider controls its simultaneous-session cap, lease, per-write cap and output ring. Operators can configure up to eight concurrent sessions and a three-minute lease. The mobile app queues up to 1 MiB of input. The initial PTY size is 80 × 24 until the browser's first measured resize. The provider accepts up to 500 columns by 200 rows. An exhausted host refuses new sessions. Configure a ring of 128 KiB or less, and allow 2 KiB input chunks. The ring must fit within the relay's 256 KiB response limit including base64 and framing. If the ring has dropped output, the terminal inserts a visible marker and continues at the provider's new offset. The browser retains 5,000 scrollback lines, subject to terminal emulation behavior.
 
-**Provider requirements.** An operator-installed and granted PTY provider which authenticates the authorized human principal, fixes its shell identity to the authorized host account, and scopes every session to its own window and node. Support bounded input and output, resize, reconnect leases and teardown. Do not expose a generic exec/run endpoint or any shell capability to agents.
-
-The approved pictures show an operational host. Compare that state at matched iPhone and iPad viewports after the provider is available. The current browser state has separate recovery behavior.
-
-## Framework7 implementation
-
-Use Framework7 9.4.0 in its iOS theme. The Framework7 [iOS theme and dark mode](https://framework7.io/docs/color-themes), [Page](https://framework7.io/docs/page) and [Toolbar](https://framework7.io/docs/toolbar-tabbar) ground the dark canvas and bottom startup status. The canvas layout only positions that status beneath the empty terminal and does not implement terminal emulation.
-
-## Verification
-
-A scratch NeoCloud deployment and browser verified the empty canvas, missing-provider reason and retry at iPhone and iPad viewport dimensions. It also confirmed that the API exposes no shell-start POST endpoint and the browser accepts no command input.
+The provider does not return executable and directory metadata. The Session sheet marks those fields as configured by the operator and reports the current size, terminal type and status.
 
 ## Related
 
 - [Product requirements](../index.md)
-- [Applicable story](../stories/006-recover-from-a-failed-start.md)
+- [Terminal window](002-terminal-window.md)
+- [Keep agents out of the terminal](../decisions/001-keep-agents-out-of-the-terminal.md)
