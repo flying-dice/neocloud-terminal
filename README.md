@@ -4,7 +4,7 @@ Open a terminal on the node through its operator-installed PTY provider. Each Fl
 
 ## Operator configuration
 
-Terminal opens directly. It starts a shell only after an operator installs and configures a loopback PTY provider. Configure the provider where callers are trusted to use the host account. Use a dedicated app origin if other apps on the NeoCloud node are untrusted.
+Terminal opens directly. Once an operator installs and configures a loopback PTY provider, callers who can reach the app can use its HTTP routes. Configure the provider where callers are trusted to use the host account. Use a dedicated app origin if other apps on the NeoCloud node are untrusted. Terminal registers no agent tools or MCP operations.
 
 | Secret | Value |
 | --- | --- |
