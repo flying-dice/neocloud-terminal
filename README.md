@@ -4,24 +4,14 @@ Open a terminal on the node through its operator-installed PTY provider. Each Fl
 
 ## Operator configuration
 
-Use a dedicated app origin if other apps on the NeoCloud node are untrusted. App requests use their own authorization independently of the NeoCloud control API. Open Terminal over HTTPS or loopback. Enter the case-sensitive application access code in each window. The code stays in the open document’s memory, so a reload asks for it again. Lock closes the current session and clears the code.
-
-Configure three app secrets on the target node before loading the app revision.
+Terminal opens directly. Once an operator installs and configures a loopback PTY provider, callers who can reach the app can use its HTTP routes. Configure the provider where callers are trusted to use the host account. Use a dedicated app origin if other apps on the NeoCloud node are untrusted. Terminal registers no agent tools or MCP operations.
 
 | Secret | Value |
 | --- | --- |
-| ADMIN_TOKEN_SHA256 | SHA-256 digest of the ASCII access code, which is 64 random hexadecimal characters |
 | PROVIDER_URL | Loopback address in the form http://127.0.0.1:PORT |
 | PROVIDER_TOKEN | The operator-configured provider credential, 64 hexadecimal characters |
 
-For example, with the access code already loaded into a trusted operator shell:
-
-```sh
-printf '%s' "$APP_ACCESS_CODE" | openssl dgst -sha256 -r | cut -d ' ' -f1 \
-  | neocloud secret set terminal ADMIN_TOKEN_SHA256 --url "$NEOCLOUD_URL"
-```
-
-The operator owns the provider and chooses its fixed executable, starting directory and host account. Use the qualified loopback PTY contract and provision the provider separately. The app archive contains the browser assets and authenticated relay. The relay sends only its fixed session routes, and requests carry an authenticated principal and a per-window identity. No agent operations are registered. Without access configuration or a provider, the window shows the reason and offers Try Again.
+The operator chooses the fixed executable, starting directory and host account. The relay sends only its fixed session routes. It uses the provider credential server-side and binds each session to its browser window. Without a reachable provider the window shows the reason and offers Try Again.
 
 The provider sets the session count, inactivity lease and output retention. Use a ring no larger than 128 KiB and support 2 KiB input chunks for this app relay. Fleet keeps up to 5,000 lines of scrollback in the open window. Input typed during a connection loss waits for reconnect, subject to a 1 MiB queue. If a write response is lost, the window reports that delivery is uncertain. Closing or reloading the window asks the provider to end its session. The provider lease handles cases where the close request cannot reach it.
 

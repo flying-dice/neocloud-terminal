@@ -1,15 +1,13 @@
 Feature: Keep terminal access private to the human window
   See requirements/stories/018-agents-and-shells.md.
 
-  Scenario: Unlock and lock Terminal on a public mount
-    Given Terminal is locked
-    Then no session opens
-    When I supply the window's valid code
-    Then the code is absent from the public assets and UI
-    When I lock Terminal again
-    Then it stops accepting input and closes the session
+  Scenario: Open and reload a Terminal window directly
+    Given the operator-installed provider is available
+    When I open Terminal and then reload the page
+    Then each document opens its own session without prompting for an app credential
+    And the old session closes when the browser reaches the provider on navigation
 
-  Scenario: The deployment has no configured access code
-    Given access is not configured on the deployment
-    Then Terminal explains what the operator needs to configure
-    And no session opens
+  Scenario: Keep session operations local to the originating window
+    Given a running Terminal session
+    When another window or browser origin tries to use the session
+    Then it cannot read output, write input, resize or close the session

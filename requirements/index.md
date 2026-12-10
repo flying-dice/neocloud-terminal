@@ -13,7 +13,7 @@ Let a person run commands on the host from any VOS device as if the shell were l
 
 ## Context
 
-The stories describe the original VOS shell experience. The Fleet port requires an operator-granted provider and a human access code. The approved migration design records the provider bounds and resulting differences from the original stories.
+The stories describe the original VOS shell experience. The Fleet port opens directly and requires an operator-installed provider to start a shell. The approved migration design records the provider bounds and resulting differences from the original stories.
 
 Grounded in the user’s brief (a Swift-prototyped requirements vault in the style of the Skills vault) and a single research pass over the current app, done at the user’s request and returned as a plain-language brief. No requirements document for Terminal existed, so the stories describe the intended product as the brief and the product’s journeys imply it; where they go beyond today’s behaviour (the Session sheet, the key bar, the two confirmations) it is called out in the decision or open question.
 
@@ -65,7 +65,7 @@ See the [Fleet migration design](designs/003-neocloud-migration.md#qualified-pro
 - **Responsive layout.** One column at every width, down to 320 by 320 points. The key bar appears while a shell is running when there is no hardware keyboard, and always below 700 points wide. The shell is always told the true columns and rows.
 - **Reliability.** A dropped connection loses neither typed input nor, up to 384 KiB, output. A session never outlives its window by more than 3 minutes.
 - **Limits.** At most 8 sessions; 5,000 lines of scrollback; 2–1,000 columns and 2–500 rows; one write at most 64 KiB; 1 MiB of typed input waits for a shell that is not reading.
-- **Security.** Access requires the operator's application code. The provider runs its fixed executable under its authorized host account. No agent operation exists. Output and exit news for one session never reaches another window’s screen.
+- **Security.** The provider runs its fixed executable under its authorized host account. No agent operation exists. The provider binds output, input, resize and close to the originating window. Terminal refuses requests from other browser origins.
 - **Performance.** A command printing without end does not freeze the window, and Ctrl-C still reaches it.
 
 ## Out of Scope

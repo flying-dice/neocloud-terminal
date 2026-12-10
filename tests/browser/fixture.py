@@ -9,8 +9,6 @@ from threading import Condition, Thread
 from urllib.parse import parse_qs, urlsplit
 
 MOUNT = "/apps/terminal"
-CODE = "aB1c" * 16
-WRONG_CODE = "b2" * 32
 PROMPT = "fixture ready"
 UNAVAILABLE = {"code": "pty-provider-unavailable", "error": "The host provider is not answering."}
 
@@ -28,7 +26,6 @@ class TerminalFixture:
         self.window = None
         self.session = None
         self.disconnected_polls = 0
-        self.access_configured = True
         self.refuse_close = False
         self.lose_next_ack = False
 
@@ -51,16 +48,15 @@ class TerminalFixture:
 
     def dispatch(self, method, url, body, headers):
         path = url.path.removeprefix(MOUNT)
-        if not self.access_configured:
-            return 503, {"code": "access-not-configured", "error": "The application access code is not configured."}
-        if headers.get("Authorization") != f"Bearer {CODE}":
-            return 401, {"code": "unauthorized", "error": "Enter the application access code."}
+        assert headers.get("Authorization") is None, "Browser supplied an app credential"
+        if headers.get("Sec-Fetch-Site") not in (None, "same-origin"):
+            return 403, {"code": "wrong-origin"}
         if not self.available:
             return 503, UNAVAILABLE
         if (method, path) == ("GET", "/api/session"):
             return 200, {"available": True}
         window = headers.get("x-window", "")
-        if not re.fullmatch(r"[A-Za-z0-9-]{8,48}", window):
+        if not re.fullmatch(r"[0-9a-f]{32}", window):
             return 400, {"code": "bad-window"}
         if (method, path) == ("POST", "/api/session"):
             if body not in (None, {}):

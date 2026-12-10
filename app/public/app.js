@@ -3,8 +3,6 @@ import { TerminalConnection } from './connection.js';
 
 const byId = id => document.getElementById(id);
 const canvas = byId('canvas');
-const access = byId('access');
-const accessCode = byId('access-code');
 const actions = byId('actions');
 const info = byId('session-info');
 const confirmation = byId('confirmation');
@@ -69,20 +67,17 @@ function renderState(state, message) {
   byId('message').textContent = message;
   byId('retry').hidden = state !== 'failed';
   byId('restart').hidden = state !== 'ended';
-  byId('new-session').disabled = state === 'starting' || state === 'access';
+  byId('new-session').disabled = state === 'starting';
   byId('menu-new').disabled = byId('new-session').disabled;
   byId('paste').disabled = !active;
-  byId('lock').hidden = !connection.code;
-  access.hidden = state !== 'access';
   keys.hidden = !active;
   terminal.options.disableStdin = !active;
   terminal.textarea.tabIndex = active ? 0 : -1;
   if (!active) {
     setCtrl(false);
     terminal.blur();
-    if (state === 'access') accessCode.focus();
     if (state === 'ended') byId('restart').focus();
-  } else if (state === 'running' && [document.body, byId('retry'), accessCode, byId('restart')].includes(document.activeElement)) {
+  } else if (state === 'running' && [document.body, byId('retry'), byId('restart')].includes(document.activeElement)) {
     focusTerminal();
   }
   updateInfo();
@@ -117,7 +112,7 @@ if (visualViewport) visualViewport.addEventListener('resize', () => {
 function updateInfo() {
   byId('size').textContent = terminal.cols + ' columns, ' + terminal.rows + ' rows';
   byId('info-state').textContent = {
-    access: 'Access needed', failed: 'Could not start', starting: 'Starting', running: 'Running',
+    failed: 'Could not start', starting: 'Starting', running: 'Running',
     away: 'Connection away', ended: byId('message').textContent,
   }[connection.state];
 }
@@ -164,14 +159,6 @@ function newSession() {
   }
 }
 for (const id of ['new-session', 'menu-new', 'restart']) byId(id).addEventListener('click', newSession);
-byId('lock').addEventListener('click', () => {
-  hideActions();
-  if (usable()) {
-    ask('Lock Terminal?', 'The shell and what it is doing will end.', 'Lock', () => connection.replace({ lock: true }), true);
-  } else {
-    void connection.replace({ lock: true });
-  }
-});
 
 function updateLatest() {
   const { baseY, viewportY } = terminal.buffer.active;
@@ -260,7 +247,7 @@ async function copy() {
 }
 byId('copy').addEventListener('click', copy);
 document.addEventListener('keydown', event => {
-  if (info.open || confirmation.open || access.contains(event.target)) return;
+  if (info.open || confirmation.open) return;
   const key = event.key.toLowerCase();
   if (key === 'f6') {
     event.preventDefault();
@@ -282,14 +269,6 @@ document.addEventListener('keydown', event => {
   }
 }, true);
 
-access.addEventListener('submit', event => {
-  event.preventDefault();
-  if (connection.state !== 'access') return;
-  connection.authorize(accessCode.value);
-  accessCode.value = '';
-  if (connection.session) void connection.replace();
-  else void connection.start();
-});
 byId('retry').addEventListener('click', () => { void connection.start(); });
 window.addEventListener('focus', () => {
   if (document.activeElement === document.body) focusTerminal();
