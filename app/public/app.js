@@ -264,13 +264,16 @@ document.addEventListener('keydown', event => {
   const key = event.key.toLowerCase();
   if (key === 'f6') {
     event.preventDefault();
+    event.stopPropagation();
     if (canvas.contains(event.target)) byId('info').focus();
     else focusTerminal();
   } else if (event.metaKey && key === 'i') {
     event.preventDefault();
+    event.stopPropagation();
     openInfo();
   } else if (event.metaKey && key === 'n') {
     event.preventDefault();
+    event.stopPropagation();
     newSession();
   } else if ((event.metaKey || event.ctrlKey) && key === 'c' && terminal.hasSelection() && canvas.contains(event.target)) {
     event.preventDefault();

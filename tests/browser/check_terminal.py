@@ -57,6 +57,10 @@ def provider_retry(page, host):
 
 def keyboard_input(page, host):
     start(page)
+    page.keyboard.press("F6")
+    expect(element(page, "session-info")).to_be_focused()
+    page.keyboard.press("F6")
+    expect(element(page, "input")).to_be_focused()
     page.keyboard.type("abc")
     page.keyboard.press("Backspace")
     page.keyboard.press("Enter")
