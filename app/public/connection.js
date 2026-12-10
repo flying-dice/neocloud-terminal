@@ -16,7 +16,6 @@ const bytes = data => Uint8Array.from(atob(data), char => char.charCodeAt(0));
 
 export class TerminalConnection {
   window = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-  code = '';
   state = 'starting';
   session = null;
   offset = 0;
@@ -32,10 +31,6 @@ export class TerminalConnection {
     this.view = view;
   }
 
-  authorize(code) {
-    this.code = code;
-  }
-
   setState(state, message = '') {
     this.state = state;
     this.view.state(state, message);
@@ -43,7 +38,6 @@ export class TerminalConnection {
 
   async request(method, path, body, keepalive = false) {
     const headers = { 'x-window': this.window };
-    if (this.code) headers.Authorization = 'Bearer ' + this.code;
     if (body) headers['content-type'] = 'application/json';
     const response = await fetch('./api/' + path, {
       method, cache: 'no-store', headers, keepalive,
@@ -74,14 +68,9 @@ export class TerminalConnection {
       void this.poll(id, generation);
     } catch (error) {
       if (generation !== this.generation) return;
-      if (error.status === 401) {
-        this.authorize('');
-        this.setState('access', 'Enter the application access code from your node operator.');
-      } else {
-        this.setState('failed', error.status === 429 ? 'All terminal sessions are in use. Close one first.'
-          : error instanceof ReplyError && error.status >= 500 ? error.message
-          : 'The shell could not be started. Check the NeoCloud connection and try again.');
-      }
+      this.setState('failed', error.status === 429 ? 'All terminal sessions are in use. Close one first.'
+        : error instanceof ReplyError && error.status >= 500 ? error.message
+        : 'The shell could not be started. Check the NeoCloud connection and try again.');
     }
   }
 
@@ -112,15 +101,10 @@ export class TerminalConnection {
         await sleep(result.data ? 0 : 120);
       } catch (error) {
         if (generation !== this.generation) return;
-        if ([401, 404, 409].includes(error.status)) {
+        if ([404, 409].includes(error.status)) {
           this.clearInput();
-          if (error.status === 401) {
-            this.authorize('');
-            this.setState('access', 'Enter the application access code from your node operator.');
-          } else {
-            this.session = null;
-            this.setState('ended', 'This session has ended. The host no longer has this window’s session.');
-          }
+          this.session = null;
+          this.setState('ended', 'This session has ended. The host no longer has this window’s session.');
           return;
         }
         this.away();
@@ -200,28 +184,28 @@ export class TerminalConnection {
         }
       }
     } catch (error) {
-      if (generation === this.generation && ![401, 404, 409, 413].includes(error.status)) this.away();
+      if (generation === this.generation && ![404, 409, 413].includes(error.status)) this.away();
     } finally {
       this.writeInProgress = false;
     }
   }
 
-  async replace({ lock = false } = {}) {
+  async replace() {
     const id = this.session;
     const generation = ++this.generation;
     const previous = this.state;
-    this.setState('starting', lock ? 'Closing the shell…' : 'Starting the shell…');
+    this.setState('starting', 'Starting the shell…');
     if (id) {
       try {
         await this.request('DELETE', 'session/' + id);
       } catch (error) {
         if (generation !== this.generation) return;
-        if (error.status !== 404 && !(error.status === 401 && previous === 'access')) {
+        if (error.status !== 404) {
           if (previous === 'running' || previous === 'away') {
             this.away();
             void this.poll(id, this.generation);
           } else {
-            this.setState(previous, previous === 'access' ? 'Enter the application access code.' : 'The previous session could not be closed.');
+            this.setState(previous, 'The previous session could not be closed.');
           }
           this.view.notice('The previous session could not be closed.');
           return;
@@ -234,12 +218,7 @@ export class TerminalConnection {
     await this.drawing;
     if (generation !== this.generation) return;
     this.view.reset();
-    if (lock) {
-      this.authorize('');
-      this.setState('access', 'Enter the application access code from your node operator.');
-    } else {
-      void this.start();
-    }
+    void this.start();
   }
 
   close() {

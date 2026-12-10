@@ -99,9 +99,6 @@ ui-image-view { display: inline-grid; width: 21px; height: 21px; }
 @media (min-width: 700px) and (hover: hover) and (pointer: fine) {
   #keys { display: none; }
 }
-#access { display: grid; gap: 4px; font-size: .9rem; }
-.access-row { display: flex; gap: 8px; }
-#access input { min-width: 0; flex: 1; min-height: 44px; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--panel); }
 dialog, [popover] { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 18px; box-shadow: 0 12px 30px #0005; }
 dialog { width: min(calc(100% - 24px), 410px); padding: 16px; }
 dialog::backdrop { background: #0006; }

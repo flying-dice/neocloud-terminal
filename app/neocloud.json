@@ -7,10 +7,7 @@
   "apis": [
     "neocloud:http",
     "neocloud:env",
-    "@neoc/http",
-    "@neoc/hash",
-    "@neoc/hex",
-    "@neoc/hmac"
+    "@neoc/http"
   ],
   "resource_allowlist": [
     "kv://apps/registry"

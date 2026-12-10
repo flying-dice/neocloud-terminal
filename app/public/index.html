@@ -46,13 +46,6 @@
         <button type="button" id="restart" data-testid="terminal-restart" hidden>New Session</button>
       </section>
 
-      <form id="access" data-testid="terminal-access" hidden>
-        <label for="access-code">Application access code</label>
-        <div class="access-row">
-          <input id="access-code" data-testid="terminal-access-code" type="password" required pattern="[0-9a-fA-F]{64}" autocomplete="off" autocapitalize="none" spellcheck="false">
-          <button type="submit" data-testid="terminal-unlock">Unlock</button>
-        </div>
-      </form>
 
       <div id="keys" role="group" aria-label="Terminal keys" data-testid="terminal-keys" hidden>
         <button type="button" data-testid="terminal-key-esc" data-key="esc">Esc</button>
@@ -69,7 +62,6 @@
       <button type="button" id="copy" data-testid="terminal-copy" disabled>Copy</button>
       <button type="button" id="paste" data-testid="terminal-paste" disabled>Paste</button>
       <button type="button" id="menu-new" data-testid="terminal-menu-new" disabled>New Session…</button>
-      <button type="button" id="lock" data-testid="terminal-lock" hidden>Lock</button>
     </div>
 
     <dialog id="session-info" aria-labelledby="info-title" data-testid="terminal-session-sheet">

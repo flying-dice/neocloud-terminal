@@ -11,6 +11,8 @@ As an agent working for a person, I want to open and type into a shell, so that 
 
 - Not planned. Terminal offers no operation to agents: they cannot open, write to, read or close a shell.
 - Every operation of the terminal service is private to the Terminal window.
+- Terminal starts directly when the operator-installed provider is available. A missing provider shows a reason and Retry.
+- Requests from another browser origin cannot start, read, change or close a session. Each new Terminal document has its own window identity.
 
 ## Related
 

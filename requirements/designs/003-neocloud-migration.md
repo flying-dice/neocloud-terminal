@@ -12,9 +12,9 @@ The Fleet window has a title, Session and session actions over one dark terminal
 
 ## Operator access
 
-Terminal opens the operator-configured executable in the operator-configured directory on a PTY. The provider runs as its authorized host account and sets TERM to xterm-256color. The app requires an application access code, held only in document memory. A reload asks for it again. Each document gets its own window identity. A reload creates a new identity and closes the previous session where the browser can reach the host. Authenticated routes bind sessions to the principal and window. The provider is reached over loopback with its own credential. Opening takes no arguments. Terminal exposes no agent operations.
+Terminal opens the operator-configured executable in the operator-configured directory on a PTY. The provider runs as its authorized host account and sets TERM to xterm-256color. Terminal starts directly with no app credential. Each browser document gets a random window identity kept in memory. A reload uses a new identity and closes the previous session where the browser can reach the host. The relay binds session operations to the window and refuses cross-origin browser requests. The provider is reached over loopback with its own credential. Opening takes no arguments. Terminal exposes no agent operations.
 
-When access is not configured or no provider is reachable, Terminal shows the reason and Try Again without accepting terminal input. The terminal accepts input once the session opens. Browser text sizing scales with the page font size. After a session opens, the app polls for output, queues bounded input, sends size updates and resumes with the same output offset after a transient failure. If the host no longer recognizes the session, the current output remains readable and New Session starts fresh. The browser reports any unconfirmed in-flight write on disconnect. Input typed while away stays queued for reconnect.
+When no provider is reachable, Terminal shows the reason and Try Again without accepting terminal input. The terminal accepts input once the session opens. Browser text sizing scales with the page font size. After a session opens, the app polls for output, queues bounded input, sends size updates and resumes with the same output offset after a transient failure. If the host no longer recognizes the session, the current output remains readable and New Session starts fresh. The browser reports any unconfirmed in-flight write on disconnect. Input typed while away stays queued for reconnect.
 
 ## Qualified provider limits
 
@@ -24,7 +24,7 @@ The provider does not return executable and directory metadata. The Session shee
 
 ## Verification
 
-The sealed preview passed eleven browser acceptance checks in Chromium and the same eleven in WebKit against the loopback API fixture. The checks cover access and lock, unavailable provider recovery, input and touch keys, resize, reconnect, ambiguous writes, replacement rollback, lease expiry and multiline paste. These checks exercise the packaged UI. On a separate disposable operator PTY, a Chromium window navigated away and the old session returned 404 within 900 ms.
+The sealed preview passed eleven browser acceptance checks in Chromium and the same eleven in WebKit against the loopback API fixture. The original checks covered access controls, unavailable provider recovery, input and touch keys, resize, reconnect, ambiguous writes, replacement rollback, lease expiry and multiline paste. These checks exercise the packaged UI. On a separate disposable operator PTY, a Chromium window navigated away and the old session returned 404 within 900 ms.
 
 The four captures show the installed PTY running the operator's fixed test program. The terminal canvas remains dark in both host appearances.
 

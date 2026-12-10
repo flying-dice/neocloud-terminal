@@ -6,7 +6,7 @@ from time import monotonic
 
 from playwright.sync_api import expect, sync_playwright
 
-from fixture import CODE, MOUNT, PROMPT, TerminalFixture, WRONG_CODE, serve
+from fixture import MOUNT, PROMPT, TerminalFixture, serve
 
 WIDE = {"width": 1024, "height": 768}
 COMPACT = {"width": 320, "height": 560}
@@ -30,20 +30,11 @@ def output(page, message):
     expect(element(page, "canvas").get_by_role("listitem").filter(has_text=message)).to_be_visible()
 
 
-def unlock(page, code=CODE):
-    field = element(page, "access-code")
-    field.fill(code)
-    element(page, "unlock").click()
-
-
 def start(page):
-    unlock(page)
     output(page, PROMPT)
 
 
 def provider_retry(page, host):
-    host.change(available=False)
-    unlock(page)
     status = element(page, "status")
     expect(status).to_contain_text("The host provider is not answering.")
     expect(element(page, "retry")).to_be_visible()
@@ -171,14 +162,26 @@ def expired_session(page, host):
     assert host.writes == []
 
 
-def access_unconfigured(page, host):
-    expect(element(page, "status")).to_contain_text(re.compile("access.*configur|configur.*access", re.I))
-    expect(element(page, "retry")).to_be_visible()
-    expect(element(page, "access-code")).to_be_hidden()
-    assert host.openings == []
-    host.change(access_configured=True)
-    element(page, "retry").click()
+def window_isolation(page, host):
     start(page)
+    uri = page.url.rstrip('/') + '/api/session/' + host.session
+    for method, target, body in (
+        ('GET', uri + '/output?after=0', None),
+        ('POST', uri + '/input', {'data': 'YWJj'}),
+        ('POST', uri + '/resize', {'rows': 24, 'cols': 80}),
+        ('DELETE', uri, None),
+    ):
+        wrong_window = page.request.fetch(target, method=method, headers={'x-window': 'f' * 32}, data=body)
+        assert wrong_window.status == 404, (method, target, wrong_window.status)
+        foreign_site = page.request.fetch(target, method=method, headers={
+            'x-window': host.window, 'Sec-Fetch-Site': 'cross-site',
+        }, data=body)
+        assert foreign_site.status == 403, (method, target, foreign_site.status)
+    foreign_open = page.request.post(page.url.rstrip('/') + '/api/session', headers={
+        'x-window': 'f' * 32, 'Sec-Fetch-Site': 'cross-site',
+    }, data={})
+    assert foreign_open.status == 403
+    assert host.closings == [] and host.writes == [] and len(host.openings) == 1
 
 
 def paste(page, host):
@@ -214,27 +217,18 @@ def paste(page, host):
     assert b"".join(host.writes).replace(b"\r\n", b"\n").replace(b"\r", b"\n") == encoded
 
 
-def lock(page, host):
-    expect(element(page, "access-code")).to_be_visible()
-    assert host.openings == []
-    unlock(page, WRONG_CODE)
-    expect(element(page, "access-code")).to_be_visible()
+def direct_window(page, host):
     start(page)
-    assert CODE not in page.locator("body").inner_text()
-    assert page.evaluate("""code =>
-        ![localStorage, sessionStorage].some(storage => Object.values(storage).includes(code))
-    """, CODE), "access code was written to browser storage"
-    expect(element(page, "access-code")).to_have_value("")
-    element(page, "more").click()
-    element(page, "lock").click()
-    expect(element(page, "confirmation")).to_contain_text("Lock Terminal?")
-    element(page, "confirm").click()
-    expect(element(page, "access-code")).to_be_visible()
+    url = page.url
+    first = host.window
+    expect(page.locator('input[type=password]')).to_have_count(0)
+    assert page.evaluate('localStorage.length === 0 && sessionStorage.length === 0')
+    page.goto('about:blank')
     wait_for_request(page, lambda: bool(host.closings))
     assert host.closings == host.openings
-    page.reload()
-    expect(element(page, "access-code")).to_be_visible()
-    assert len(host.openings) == 1
+    page.goto(url)
+    start(page)
+    assert len(host.openings) == 2 and host.window != first
 
 
 CHECKS = (
@@ -246,15 +240,15 @@ CHECKS = (
     (uncertain_write, WIDE, True),
     (replacement_rollback, WIDE, True),
     (expired_session, WIDE, True),
-    (access_unconfigured, WIDE, True),
+    (window_isolation, WIDE, True),
     (paste, WIDE, True),
-    (lock, WIDE, False),
+    (direct_window, WIDE, False),
 )
 
 
 def run_check(browser, engine, public_dir, check, viewport, slash):
     host = TerminalFixture()
-    host.change(access_configured=check is not access_unconfigured)
+    host.change(available=check is not provider_retry)
     with serve(public_dir, host) as origin:
         context = browser.new_context(viewport=viewport, has_touch=viewport == COMPACT)
         try:
@@ -263,10 +257,6 @@ def run_check(browser, engine, public_dir, check, viewport, slash):
             errors = []
 
             def local_only(route):
-                if CODE in route.request.url or WRONG_CODE in route.request.url:
-                    errors.append("access code appeared in a request URL")
-                    route.abort()
-                    return
                 if route.request.url.startswith(origin + "/"):
                     route.continue_()
                 else:
@@ -294,10 +284,6 @@ def main():
     for relative in ("index.html", "app.js", "app.css"):
         if not (args.public_dir / relative).is_file():
             parser.error(f"the extracted public directory is missing {relative}")
-    for asset in args.public_dir.rglob("*"):
-        if asset.is_file():
-            data = asset.read_bytes()
-            assert not any(marker.encode() in data for marker in (CODE, WRONG_CODE)), asset
 
     failures = []
     with sync_playwright() as playwright:
