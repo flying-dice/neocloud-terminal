@@ -18,9 +18,20 @@ When access is not configured or no provider is reachable, Terminal shows the re
 
 ## Qualified provider limits
 
-The provider controls its simultaneous-session cap, lease, per-write cap and output ring. Operators can configure up to eight concurrent sessions and a three-minute lease. The mobile app queues up to 1 MiB of input. The initial PTY size is 80 × 24 until the browser's first measured resize. The provider accepts up to 500 columns by 200 rows. An exhausted host refuses new sessions. Configure a ring of 128 KiB or less, and allow 2 KiB input chunks. The ring must fit within the relay's 256 KiB response limit including base64 and framing. If the ring has dropped output, the terminal inserts a visible marker and continues at the provider's new offset. The browser retains 5,000 scrollback lines, subject to terminal emulation behavior.
+The provider controls its simultaneous-session cap, lease, per-write cap and output ring. Configure no more than eight concurrent sessions and a lease of no more than three minutes. The browser queues up to 1 MiB of input. The initial PTY size is 80 × 24 until the browser's first measured resize. The provider accepts up to 500 columns by 200 rows. An exhausted host refuses new sessions. Configure a ring of 128 KiB or less, and allow 2 KiB input chunks. The ring must fit within the relay's 256 KiB response limit including base64 and framing. If the ring has dropped output, the terminal inserts a visible marker and continues at the provider's new offset. The browser retains 5,000 scrollback lines, subject to terminal emulation behavior.
 
 The provider does not return executable and directory metadata. The Session sheet marks those fields as configured by the operator and reports the current size, terminal type and status.
+
+## Verification
+
+The sealed preview passed eleven browser acceptance checks in Chromium and the same eleven in WebKit against the loopback API fixture. The checks cover access and lock, unavailable provider recovery, input and touch keys, resize, reconnect, ambiguous writes, replacement rollback, lease expiry and multiline paste. These checks exercise the packaged UI. On a separate disposable operator PTY, a Chromium window navigated away and the old session returned 404 within 900 ms.
+
+The four captures show the installed PTY running the operator's fixed test program. The terminal canvas remains dark in both host appearances.
+
+| Device | Light | Dark |
+| --- | --- | --- |
+| iPad | [Light window](images/terminal-fleet-ipad-light.png) | [Dark window](images/terminal-fleet-ipad-dark.png) |
+| iPhone | [Light window](images/terminal-fleet-iphone-light.png) | [Dark window](images/terminal-fleet-iphone-dark.png) |
 
 ## Related
 
