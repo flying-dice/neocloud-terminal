@@ -179,30 +179,33 @@ def access_unconfigured(page, host):
 
 def paste(page, host):
     start(page)
-    text = "fixture first\r\nfixture second\r"
     canvas = element(page, "canvas")
+    confirmation = element(page, "confirmation")
+    cancel = element(page, "cancel")
 
-    def paste_text():
-        canvas.evaluate("""(canvas, text) => {
+    def paste_text(text, *, cancel_first=False):
+        # Keep the fast path in one browser task so the first dialog's close event
+        # cannot run between cancellation and opening the second confirmation.
+        canvas.evaluate("""(canvas, {text, cancel}) => {
+            if (cancel) cancel.click();
             const target = canvas.contains(document.activeElement) ? document.activeElement : canvas;
             const clipboardData = new DataTransfer();
             clipboardData.setData('text/plain', text);
             target.dispatchEvent(new ClipboardEvent('paste', {bubbles: true, cancelable: true, clipboardData}));
-        }""", text)
-        expect(element(page, "confirmation")).to_contain_text("2 lines")
+        }""", {"text": text, "cancel": cancel.element_handle() if cancel_first else None})
 
-    paste_text()
+    paste_text("discard first\r\ndiscard second\r")
+    expect(confirmation).to_contain_text("2 lines")
     assert host.writes == []
-    element(page, "cancel").click()
-    expect(element(page, "confirmation")).to_be_hidden()
+    paste_text("fixture first\r\nfixture second\rfixture third\r", cancel_first=True)
+    expect(confirmation).to_contain_text("3 lines")
     assert host.writes == []
-    paste_text()
     element(page, "confirm").click()
     expect(element(page, "confirmation")).to_be_hidden()
     # A subsequent key verifies no extra paste is queued ahead of it.
     expect(element(page, "input")).to_be_focused()
     page.keyboard.press("q")
-    encoded = b"fixture first\nfixture second\nq"
+    encoded = b"fixture first\nfixture second\nfixture third\nq"
     wait_for_request(page, lambda: b"q" in b"".join(host.writes))
     assert b"".join(host.writes).replace(b"\r\n", b"\n").replace(b"\r", b"\n") == encoded
 
