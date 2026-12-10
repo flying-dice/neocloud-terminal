@@ -219,14 +219,15 @@ def paste(page, host):
 
 def direct_window(page, host):
     start(page)
-    url = page.url
     first = host.window
     expect(page.locator('input[type=password]')).to_have_count(0)
     assert page.evaluate('localStorage.length === 0 && sessionStorage.length === 0')
-    page.goto('about:blank')
+    # Navigation may discard a keepalive request. Exercise pagehide while the browser
+    # can still deliver it, then reload to verify the next document starts fresh.
+    page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide'))")
     wait_for_request(page, lambda: bool(host.closings))
     assert host.closings == host.openings
-    page.goto(url)
+    page.reload()
     start(page)
     assert len(host.openings) == 2 and host.window != first
 
