@@ -1,12 +1,16 @@
 {
   "name": "neocloud-terminal",
   "private": true,
-  "version": "0.1.0",
+  "type": "module",
   "scripts": {
-    "build": "node scripts/vendor-framework7.mjs",
-    "check": "node --check app/public/app.js"
+    "build": "tsc --project node_modules/uikit-lit/tsconfig.json && node scripts/build-uikit.mjs"
   },
-  "dependencies": {
-    "framework7": "9.4.0"
+  "devDependencies": {
+    "@phosphor-icons/core": "2.1.1",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "typescript": "7.0.2",
+    "uikit-lit": "https://codeload.github.com/flying-dice/uikit-lit/tar.gz/fb475453755186d3ae917ace2cc5d27433f2efb0",
+    "vite": "8.4.0"
   }
 }
