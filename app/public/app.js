@@ -130,6 +130,7 @@ byId('done').addEventListener('click', () => info.close());
 info.addEventListener('close', focusTerminal);
 
 function ask(title, description, label, action, destructive = false) {
+  if (confirmation.open) return;
   confirmationAction = action;
   byId('confirm-title').textContent = title;
   byId('confirm-description').textContent = description;
@@ -138,16 +139,18 @@ function ask(title, description, label, action, destructive = false) {
   confirmation.showModal();
   byId('cancel').focus();
 }
-byId('cancel').addEventListener('click', () => confirmation.close());
+byId('cancel').addEventListener('click', () => {
+  confirmationAction = null;
+  confirmation.close();
+});
 byId('confirm').addEventListener('click', () => {
   const action = confirmationAction;
-  confirmation.close();
-  action();
-});
-confirmation.addEventListener('close', () => {
   confirmationAction = null;
-  focusTerminal();
+  confirmation.close();
+  action?.();
 });
+confirmation.addEventListener('cancel', () => { confirmationAction = null; });
+confirmation.addEventListener('close', focusTerminal);
 function hideActions() {
   if (actions.matches(':popover-open')) actions.hidePopover();
 }
