@@ -20,6 +20,20 @@ end
 
 -- `true` when the request carries the configured access code; else `false` and the response to send.
 function Auth.check(req)
+	if env.get("FLEET_ACCESS_MODE") == "private-tailnet" then
+		local site = req:header("sec-fetch-site")
+		local origin = req:header("origin")
+		if site and site ~= "same-origin" and site ~= "none" then
+			return false, Auth.failure(403, "Open Terminal directly from its Fleet address.", "wrong-origin")
+		end
+		if req.method ~= "GET" and req.method ~= "HEAD" then
+			local expected = env.get("FLEET_APP_ORIGIN")
+			if not expected or origin ~= expected then
+				return false, Auth.failure(403, "Open and control Terminal from the configured Fleet address.", "wrong-origin")
+			end
+		end
+		return true
+	end
 	local digest = env.get("ADMIN_TOKEN_SHA256")
 	if type(digest) ~= "string" or #digest ~= 64 or not digest:match("^%x+$") then
 		return false, Auth.failure(503, "This deployment is waiting for the operator to configure access.", "access-not-configured")
@@ -34,6 +48,9 @@ end
 
 -- A stable, non-secret name for the authenticated principal: a prefix of the digest the operator configured.
 function Auth.principal()
+	if env.get("FLEET_ACCESS_MODE") == "private-tailnet" then
+		return "private-tailnet"
+	end
 	return (env.get("ADMIN_TOKEN_SHA256") :: string):lower():sub(1, 16)
 end
 

@@ -1,6 +1,11 @@
 Feature: Keep terminal access private to the human window
   See requirements/stories/018-agents-and-shells.md.
 
+  Scenario: Open Terminal on the private tailnet
+    Given the node is reachable only through the private tailnet
+    When I open Terminal
+    Then the terminal session starts without an access code or lock control
+
   Scenario: Unlock and lock Terminal on a public mount
     Given Terminal is locked
     Then no session opens

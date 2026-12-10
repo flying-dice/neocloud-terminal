@@ -171,6 +171,13 @@ def expired_session(page, host):
     assert host.writes == []
 
 
+def private_tailnet(page, host):
+    output(page, PROMPT)
+    expect(element(page, "access-code")).to_be_hidden()
+    expect(element(page, "lock")).to_be_hidden()
+    assert len(host.openings) == 1
+
+
 def access_unconfigured(page, host):
     expect(element(page, "status")).to_contain_text(re.compile("access.*configur|configur.*access", re.I))
     expect(element(page, "retry")).to_be_visible()
@@ -238,6 +245,7 @@ def lock(page, host):
 
 
 CHECKS = (
+    (private_tailnet, WIDE, True),
     (provider_retry, WIDE, True),
     (keyboard_input, WIDE, False),
     (touch_keys, COMPACT, True),
@@ -254,7 +262,7 @@ CHECKS = (
 
 def run_check(browser, engine, public_dir, check, viewport, slash):
     host = TerminalFixture()
-    host.change(access_configured=check is not access_unconfigured)
+    host.change(access_configured=check is not access_unconfigured, private_tailnet=check is private_tailnet)
     with serve(public_dir, host) as origin:
         context = browser.new_context(viewport=viewport, has_touch=viewport == COMPACT)
         try:

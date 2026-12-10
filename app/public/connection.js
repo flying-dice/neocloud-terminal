@@ -79,7 +79,7 @@ export class TerminalConnection {
         this.setState('access', 'Enter the application access code from your node operator.');
       } else {
         this.setState('failed', error.status === 429 ? 'All terminal sessions are in use. Close one first.'
-          : error instanceof ReplyError && error.status >= 500 ? error.message
+          : error instanceof ReplyError && (error.status >= 500 || error.code === 'wrong-origin') ? error.message
           : 'The shell could not be started. Check the NeoCloud connection and try again.');
       }
     }

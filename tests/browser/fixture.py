@@ -29,6 +29,7 @@ class TerminalFixture:
         self.session = None
         self.disconnected_polls = 0
         self.access_configured = True
+        self.private_tailnet = False
         self.refuse_close = False
         self.lose_next_ack = False
 
@@ -51,9 +52,9 @@ class TerminalFixture:
 
     def dispatch(self, method, url, body, headers):
         path = url.path.removeprefix(MOUNT)
-        if not self.access_configured:
+        if not self.private_tailnet and not self.access_configured:
             return 503, {"code": "access-not-configured", "error": "The application access code is not configured."}
-        if headers.get("Authorization") != f"Bearer {CODE}":
+        if not self.private_tailnet and headers.get("Authorization") != f"Bearer {CODE}":
             return 401, {"code": "unauthorized", "error": "Enter the application access code."}
         if not self.available:
             return 503, UNAVAILABLE

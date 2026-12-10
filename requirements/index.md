@@ -13,7 +13,7 @@ Let a person run commands on the host from any VOS device as if the shell were l
 
 ## Context
 
-The stories describe the original VOS shell experience. The Fleet port requires an operator-granted provider and a human access code. The approved migration design records the provider bounds and resulting differences from the original stories.
+The stories describe the original VOS shell experience. The Fleet port requires an operator-granted provider. Standalone deployments require a human access code, and private-tailnet deployments rely on network reachability. The approved migration design records the provider bounds and resulting differences from the original stories.
 
 Grounded in the user’s brief (a Swift-prototyped requirements vault in the style of the Skills vault) and a single research pass over the current app, done at the user’s request and returned as a plain-language brief. No requirements document for Terminal existed, so the stories describe the intended product as the brief and the product’s journeys imply it; where they go beyond today’s behaviour (the Session sheet, the key bar, the two confirmations) it is called out in the decision or open question.
 

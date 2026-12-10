@@ -4,6 +4,8 @@ Open a terminal on the node through its operator-installed PTY provider. Each Fl
 
 ## Operator configuration
 
+For a deployment reachable only from trusted tailnet devices, set `FLEET_ACCESS_MODE=private-tailnet` and set `FLEET_APP_ORIGIN` to the exact browser origin, including scheme and port. Terminal opens without an application access code in this mode. Session changes require that browser origin, and the operator-selected loopback PTY provider and per-window session boundary still apply.
+
 Use a dedicated app origin if other apps on the NeoCloud node are untrusted. App requests use their own authorization independently of the NeoCloud control API. Open Terminal over HTTPS or loopback. Enter the case-sensitive application access code in each window. The code stays in the open document’s memory, so a reload asks for it again. Lock closes the current session and clears the code.
 
 Configure three app secrets on the target node before loading the app revision.

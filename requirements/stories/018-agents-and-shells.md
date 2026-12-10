@@ -11,6 +11,7 @@ As an agent working for a person, I want to open and type into a shell, so that 
 
 - Not planned. Terminal offers no operation to agents: they cannot open, write to, read or close a shell.
 - Every operation of the terminal service is private to the Terminal window.
+- In private-tailnet mode, Terminal starts directly when the scoped provider is available. It shows a reason and retry when the provider is unavailable. Browser session changes require the configured app origin. The existing per-window boundary applies in both deployment modes.
 
 ## Related
 
