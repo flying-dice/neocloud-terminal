@@ -95,13 +95,18 @@ function measure() {
   const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
   terminal.options.fontSize = Math.max(10, Math.round(13 * rootSize / 16));
   const dims = fit.proposeDimensions();
-  if (!dims) return;
+  if (!dims) return false;
   const cols = Math.min(500, Math.max(2, dims.cols));
   const rows = Math.min(200, Math.max(2, dims.rows));
   if (cols !== terminal.cols || rows !== terminal.rows) terminal.resize(cols, rows);
   if (cols !== connection.size?.cols || rows !== connection.size?.rows) connection.resize(cols, rows);
   updateInfo();
+  return true;
 }
+// The canvas can settle before xterm has measured its character cells.
+const initialFit = terminal.onRender(() => {
+  if (measure()) initialFit.dispose();
+});
 new ResizeObserver(measure).observe(canvas);
 window.addEventListener('resize', measure);
 if (visualViewport) visualViewport.addEventListener('resize', () => {

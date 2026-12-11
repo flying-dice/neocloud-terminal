@@ -10,6 +10,19 @@ from fixture import MOUNT, PROMPT, TerminalFixture, serve
 
 WIDE = {"width": 1024, "height": 768}
 COMPACT = {"width": 320, "height": 560}
+LARGE_TABLET = {"width": 1032, "height": 1376}
+
+DELAYED_FIT_MODULE = """
+import { FitAddon } from './uikit.js';
+
+const proposeDimensions = FitAddon.prototype.proposeDimensions;
+const fixture = window.terminalFitFixture = { blocked: 0, ready: false };
+FitAddon.prototype.proposeDimensions = function () {
+  if (fixture.ready) return proposeDimensions.call(this);
+  fixture.blocked++;
+};
+await import('./app.js?fixture-source');
+"""
 
 
 def wait_for_request(page, predicate):
@@ -134,6 +147,28 @@ def resize(page, host):
     assert all(2 <= r <= 200 and 2 <= c <= 500 for r, c in host.sizes)
     rows, cols = host.sizes[-1]
     element(page, "session-info").click()
+    expect(element(page, "size")).to_contain_text(re.compile(rf"{cols}\D+{rows}"))
+
+
+def late_initial_fit(page, host):
+    start(page)
+    expect(element(page, "input")).to_be_focused()
+    page.wait_for_function("window.terminalFitFixture.blocked > 0")
+    page.evaluate("""() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)))""")
+    assert host.sizes == []
+    canvas = element(page, "canvas").bounding_box()
+
+    page.evaluate("window.terminalFitFixture.ready = true")
+    # New output redraws xterm while the browser viewport and canvas stay fixed.
+    marker = "fixture renderer metrics ready"
+    host.append(f"{marker}\r\n".encode())
+    output(page, marker)
+    wait_for_request(page, lambda: bool(host.sizes))
+    rows, cols = host.sizes[-1]
+    assert cols > 80 and rows > 24, (cols, rows)
+    assert element(page, "canvas").bounding_box() == canvas
+    element(page, "session-info").tap()
     expect(element(page, "size")).to_contain_text(re.compile(rf"{cols}\D+{rows}"))
 
 
@@ -282,6 +317,7 @@ CHECKS = (
     (touch_keys, COMPACT, True),
     (responsive_chrome, WIDE, True),
     (resize, WIDE, True),
+    (late_initial_fit, LARGE_TABLET, True),
     (reconnect, WIDE, True),
     (uncertain_write, WIDE, True),
     (replacement_rollback, WIDE, True),
@@ -296,14 +332,18 @@ def run_check(browser, engine, public_dir, check, viewport, slash):
     host = TerminalFixture()
     host.change(available=check is not provider_retry)
     with serve(public_dir, host) as origin:
-        context = browser.new_context(viewport=viewport, has_touch=viewport == COMPACT)
+        large_tablet = viewport == LARGE_TABLET
+        context = browser.new_context(viewport=viewport, has_touch=viewport == COMPACT or large_tablet,
+                                      is_mobile=large_tablet, device_scale_factor=2 if large_tablet else 1)
         try:
             context.set_default_timeout(8000)
             page = context.new_page()
             errors = []
 
             def local_only(route):
-                if route.request.url.startswith(origin + "/"):
+                if check is late_initial_fit and route.request.url == origin + MOUNT + "/app.js":
+                    route.fulfill(body=DELAYED_FIT_MODULE, content_type="text/javascript")
+                elif route.request.url.startswith(origin + "/"):
                     route.continue_()
                 else:
                     errors.append("unexpected request outside the loopback fixture")
