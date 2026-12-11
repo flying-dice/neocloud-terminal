@@ -94,6 +94,13 @@ def responsive_chrome(page, host):
     for width, height, shows_keys in ((980, 640, False), (834, 1194, False), (700, 640, False),
                                       (699, 640, True), (393, 852, True), (320, 320, True)):
         page.set_viewport_size({"width": width, "height": height})
+        # The terminal consumes visualViewport height on its resize event. Check
+        # geometry after the page has applied the new height, not the old frame.
+        page.wait_for_function(
+            """height => Math.abs(document.querySelector('[data-testid="terminal-workspace"]')
+                .getBoundingClientRect().height - height) <= 1""",
+            arg=height,
+        )
         keys = element(page, "keys")
         if shows_keys:
             expect(keys).to_be_visible()
@@ -103,10 +110,10 @@ def responsive_chrome(page, host):
         title = element(page, "title").bounding_box()
         screen = element(page, "screen").bounding_box()
         toolbar = element(page, "toolbar").bounding_box()
-        assert screen["x"] >= 0 and screen["x"] + screen["width"] <= width
-        assert screen["y"] >= toolbar["y"] + toolbar["height"]
-        assert screen["y"] + screen["height"] <= height
-        assert title["x"] < screen["x"] + 8
+        assert screen["x"] >= 0 and screen["x"] + screen["width"] <= width, (width, height, screen)
+        assert screen["y"] >= toolbar["y"] + toolbar["height"], (width, height, screen, toolbar)
+        assert screen["y"] + screen["height"] <= height, (width, height, screen)
+        assert title["x"] < screen["x"] + 8, (width, height, title, screen)
         for name in ("session-info", "new-session", "more"):
             control = element(page, name).bounding_box()
             icon = element(page, f"{name}-icon").bounding_box()
