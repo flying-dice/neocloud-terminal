@@ -40,6 +40,10 @@ def provider_retry(page, host):
     expect(element(page, "retry")).to_be_visible()
     expect(element(page, "canvas")).not_to_contain_text(PROMPT)
     assert host.openings == []
+    page.set_viewport_size({"width": 320, "height": 320})
+    message = element(page, "message").bounding_box()
+    retry = element(page, "retry").bounding_box()
+    assert retry["y"] >= message["y"] + message["height"], (message, retry)
     host.change(available=True)
     element(page, "retry").click()
     output(page, PROMPT)
@@ -62,6 +66,10 @@ def keyboard_input(page, host):
 
 def touch_keys(page, host):
     start(page)
+    for width, height in ((834, 1194), (852, 393), (393, 852)):
+        page.set_viewport_size({"width": width, "height": height})
+        expect(element(page, "keys")).to_be_visible()
+    page.set_viewport_size(COMPACT)
     keys = ("esc", "tab", "ctrl", "up", "down", "left", "right")
     for key in keys:
         control = element(page, f"key-{key}")
@@ -79,6 +87,35 @@ def touch_keys(page, host):
     expected = b"\x1b[A\x0cl"
     wait_for_request(page, lambda: len(b"".join(host.writes)) >= len(expected))
     assert b"".join(host.writes) == expected
+
+
+def responsive_chrome(page, host):
+    start(page)
+    for width, height, shows_keys in ((980, 640, False), (834, 1194, False), (700, 640, False),
+                                      (699, 640, True), (393, 852, True), (320, 320, True)):
+        page.set_viewport_size({"width": width, "height": height})
+        keys = element(page, "keys")
+        if shows_keys:
+            expect(keys).to_be_visible()
+        else:
+            expect(keys).to_be_hidden()
+
+        title = element(page, "title").bounding_box()
+        screen = element(page, "screen").bounding_box()
+        toolbar = element(page, "toolbar").bounding_box()
+        assert screen["x"] >= 0 and screen["x"] + screen["width"] <= width
+        assert screen["y"] >= toolbar["y"] + toolbar["height"]
+        assert screen["y"] + screen["height"] <= height
+        assert title["x"] < screen["x"] + 8
+        for name in ("session-info", "new-session", "more"):
+            control = element(page, name).bounding_box()
+            icon = element(page, f"{name}-icon").bounding_box()
+            assert min(control["width"], control["height"]) >= 44, control
+            assert title["x"] + title["width"] <= control["x"], (title, control)
+            for position, size in (("x", "width"), ("y", "height")):
+                control_center = control[position] + control[size] / 2
+                icon_center = icon[position] + icon[size] / 2
+                assert abs(control_center - icon_center) <= 1, (name, control, icon)
 
 
 def resize(page, host):
@@ -236,6 +273,7 @@ CHECKS = (
     (provider_retry, WIDE, True),
     (keyboard_input, WIDE, False),
     (touch_keys, COMPACT, True),
+    (responsive_chrome, WIDE, True),
     (resize, WIDE, True),
     (reconnect, WIDE, True),
     (uncertain_write, WIDE, True),

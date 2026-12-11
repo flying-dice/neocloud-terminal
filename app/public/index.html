@@ -10,7 +10,7 @@
     if (/^\/apps\/[^/]+$/.test(location.pathname)) {
       history.replaceState(null, '', location.pathname + '/' + location.search + location.hash);
     }
-    for (const file of ['xterm.css', 'app.css']) {
+    for (const file of ['xterm.css', 'uikit.css', 'app.css']) {
       const sheet = document.createElement('link');
       sheet.rel = 'stylesheet';
       sheet.href = './' + file;
@@ -21,27 +21,27 @@
 <body>
   <ui-window draws-system-chrome="false">
     <main class="workspace" data-testid="terminal-workspace">
-      <header class="toolbar">
-        <h1>Terminal</h1>
-        <button type="button" class="icon-button" id="info" aria-label="Session" aria-haspopup="dialog" data-testid="terminal-session-info">
-          <ui-image-view image="info" aria-hidden="true"></ui-image-view>
+      <header class="toolbar" data-testid="terminal-toolbar">
+        <h1 data-testid="terminal-title">Terminal</h1>
+        <button type="button" class="ui-toolbar-icon ui-toolbar-icon--glass" id="info" aria-label="Session" aria-haspopup="dialog" data-testid="terminal-session-info">
+          <ui-image-view image="info" aria-hidden="true" data-testid="terminal-session-info-icon"></ui-image-view>
         </button>
-        <button type="button" class="icon-button" id="new-session" aria-label="New Session" data-testid="terminal-new-session" disabled>
-          <ui-image-view image="plus" aria-hidden="true"></ui-image-view>
+        <button type="button" class="ui-toolbar-icon ui-toolbar-icon--glass" id="new-session" aria-label="New Session" data-testid="terminal-new-session" disabled>
+          <ui-image-view image="plus" aria-hidden="true" data-testid="terminal-new-session-icon"></ui-image-view>
         </button>
-        <button type="button" class="icon-button" aria-label="More" popovertarget="actions" data-testid="terminal-more">
-          <ui-image-view image="dots-three" aria-hidden="true"></ui-image-view>
+        <button type="button" class="ui-toolbar-icon ui-toolbar-icon--glass" aria-label="More" popovertarget="actions" data-testid="terminal-more">
+          <ui-image-view image="dots-three" aria-hidden="true" data-testid="terminal-more-icon"></ui-image-view>
         </button>
       </header>
 
-      <div class="screen">
+      <div class="screen" data-testid="terminal-screen">
         <div id="canvas" aria-label="Terminal output" data-testid="terminal-canvas"></div>
         <button type="button" id="latest" data-testid="terminal-latest" hidden>Latest</button>
       </div>
 
       <section id="status" data-testid="terminal-status">
         <span id="spinner" aria-hidden="true"></span>
-        <p id="message" role="status">Starting the shell…</p>
+        <p id="message" role="status" data-testid="terminal-message">Starting the shell…</p>
         <button type="button" id="retry" data-testid="terminal-retry" hidden>Try Again</button>
         <button type="button" id="restart" data-testid="terminal-restart" hidden>New Session</button>
       </section>
@@ -64,7 +64,7 @@
       <button type="button" id="menu-new" data-testid="terminal-menu-new" disabled>New Session…</button>
     </div>
 
-    <dialog id="session-info" aria-labelledby="info-title" data-testid="terminal-session-sheet">
+    <dialog id="session-info" class="ui-sheet" aria-labelledby="info-title" data-testid="terminal-session-sheet">
       <header><h2 id="info-title">Session</h2><button type="button" id="done" data-testid="terminal-done" autofocus>Done</button></header>
       <dl>
         <div><dt>Shell</dt><dd>Set by the operator</dd></div>
@@ -77,10 +77,10 @@
       <p>Closing the window ends the session.</p>
     </dialog>
 
-    <dialog id="confirmation" aria-labelledby="confirm-title" aria-describedby="confirm-description" data-testid="terminal-confirmation">
+    <dialog id="confirmation" class="ui-sheet" aria-labelledby="confirm-title" aria-describedby="confirm-description" data-testid="terminal-confirmation">
       <h2 id="confirm-title"></h2>
       <p id="confirm-description"></p>
-      <div class="dialog-actions">
+      <div class="ui-sheet-actions">
         <button type="button" id="cancel" data-testid="terminal-cancel" autofocus>Cancel</button>
         <button type="button" id="confirm" data-testid="terminal-confirm"></button>
       </div>

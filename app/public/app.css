@@ -1,6 +1,6 @@
 :root {
   color-scheme: light dark;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: Geist, system-ui, sans-serif;
   --ground: #f2f4f8;
   --ink: #161c28;
   --secondary: #46536a;
@@ -26,7 +26,14 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); }
 [hidden] { display: none !important; }
-ui-window { display: block; }
+ui-window {
+  display: block;
+  --ui-sheet-max-width: 410px;
+  --ui-sheet-label: var(--ink);
+  --ui-sheet-surface: var(--panel);
+  --ui-sheet-separator: var(--line);
+  --ui-toolbar-glass-fill: var(--button);
+}
 button, input { color: inherit; font: inherit; }
 button {
   min-block-size: 44px;
@@ -51,8 +58,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--action); ou
     max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
 }
 .toolbar { display: flex; gap: 6px; align-items: center; min-width: 0; padding-inline: 4px; }
-.toolbar h1 { margin: 0 auto 0 0; font-size: clamp(1.55rem, 4.9vw, 2rem); letter-spacing: -.04em; }
-.icon-button { display: grid; place-items: center; padding: 0; border-radius: 50%; }
+.toolbar h1 { min-width: 0; margin: 0 auto 0 0; font-size: clamp(1.55rem, 4.9vw, 2rem); letter-spacing: -.04em; }
 ui-image-view { display: inline-grid; width: 21px; height: 21px; }
 .screen {
   position: relative;
@@ -96,18 +102,23 @@ ui-image-view { display: inline-grid; width: 21px; height: 21px; }
 @media (max-width: 350px) {
   .workspace { padding-inline: 3px; }
 }
-@media (min-width: 700px) and (hover: hover) and (pointer: fine) {
+@media (width < 400px) {
+  #status:has(button:not([hidden])) { flex-wrap: wrap; }
+  #status:has(button:not([hidden])) p { flex-basis: calc(100% - 24px); }
+}
+@media (width >= 700px) and (hover: hover) and (pointer: fine) {
   #keys { display: none; }
 }
-dialog, [popover] { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 18px; box-shadow: 0 12px 30px #0005; }
-dialog { width: min(calc(100% - 24px), 410px); padding: 16px; }
-dialog::backdrop { background: #0006; }
-dialog h2 { margin: 0; font-size: 1.2rem; }
+@media (width >= 700px) and (any-pointer: coarse) {
+  #keys { display: grid; }
+}
+[popover] { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 18px; box-shadow: 0 12px 30px #0005; }
+#confirmation { --ui-sheet-max-width: 270px; border-radius: 14px; }
 dialog p { overflow-wrap: anywhere; }
 dialog header { display: flex; align-items: center; justify-content: space-between; }
+dialog header h2 { margin: 0; }
 dialog dl > div { display: flex; justify-content: space-between; padding-block: 9px; border-bottom: 1px solid var(--line); gap: 10px; }
 dialog dd { margin: 0; text-align: end; color: var(--secondary); }
-dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .danger { color: var(--danger); }
 #actions { inset: 58px 12px auto auto; margin: 0; padding: 5px; }
 #actions button { display: block; width: 100%; text-align: start; background: transparent; }

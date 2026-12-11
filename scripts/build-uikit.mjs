@@ -23,16 +23,16 @@ const result = await build({
     target: 'es2022',
     minify: true,
     write: false,
-    lib: { entry: join(root, 'scripts/uikit-entry.js'), formats: ['es'], fileName: () => 'uikit.js' },
+    lib: { entry: join(root, 'scripts/uikit-entry.js'), formats: ['es'], fileName: () => 'uikit.js', cssFileName: 'uikit' },
     rolldownOptions: { output: { codeSplitting: false } },
   },
 });
 
 const output = (Array.isArray(result) ? result : [result]).flatMap(build => build.output);
-const [bundle] = output;
-if (output.length !== 1 || bundle.type !== 'chunk' || bundle.fileName !== 'uikit.js' ||
-    bundle.imports.length || bundle.dynamicImports.length) {
-  throw new Error('Expected one self-contained Fleet UIKit module');
+const bundle = output.find(file => file.type === 'chunk' && file.fileName === 'uikit.js');
+const styles = output.find(file => file.type === 'asset' && file.fileName === 'uikit.css');
+if (output.length !== 2 || !bundle || !styles || bundle.imports.length || bundle.dynamicImports.length) {
+  throw new Error('Expected a self-contained Fleet UIKit module and stylesheet');
 }
 
 const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
@@ -53,6 +53,7 @@ for (const [name, file] of [
 }
 
 await writeFile(join(runtime, 'uikit.js'), bundle.code);
+await writeFile(join(runtime, 'uikit.css'), styles.source);
 await writeFile(join(runtime, 'uikit-notices.txt'),
   notices.map(text => text.trim().replace(/[ \t]+$/gm, '')).join('\n\n') + '\n');
 
