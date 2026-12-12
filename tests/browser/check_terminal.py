@@ -6,23 +6,16 @@ from time import monotonic
 
 from playwright.sync_api import expect, sync_playwright
 
-from fixture import MOUNT, PROMPT, TerminalFixture, serve
+from fixture import CARD_OUTPUT, CARD_SCOPE, MOUNT, PROMPT, TerminalFixture, serve
 
 WIDE = {"width": 1024, "height": 768}
 COMPACT = {"width": 320, "height": 560}
 LARGE_TABLET = {"width": 1032, "height": 1376}
 
-DELAYED_FIT_MODULE = """
-import { FitAddon } from './uikit.js';
-
-const proposeDimensions = FitAddon.prototype.proposeDimensions;
-const fixture = window.terminalFitFixture = { blocked: 0, ready: false };
-FitAddon.prototype.proposeDimensions = function () {
-  if (fixture.ready) return proposeDimensions.call(this);
-  fixture.blocked++;
-};
-await import('./app.js?fixture-source');
-"""
+# Hold xterm's fit until the test releases it: the bundle's FitAddon.proposeDimensions answers nothing until then.
+DELAYED_FIT_STATE = "window.terminalFitFixture = { blocked: 0, ready: false };"
+DELAYED_FIT_PATCH = ("proposeDimensions(){", "proposeDimensions(){if(!window.terminalFitFixture.ready){"
+                     "window.terminalFitFixture.blocked++;return}")
 
 
 def wait_for_request(page, predicate):
@@ -127,6 +120,8 @@ def responsive_chrome(page, host):
         assert screen["y"] >= toolbar["y"] + toolbar["height"], (width, height, screen, toolbar)
         assert screen["y"] + screen["height"] <= height, (width, height, screen)
         assert title["x"] < screen["x"] + 8, (width, height, title, screen)
+        # The title is never cut short beside the three round buttons (an inline title at the 320 minimum).
+        assert element(page, "title").evaluate("e => e.scrollWidth <= e.clientWidth"), (width, height)
         for name in ("session-info", "new-session", "more"):
             control = element(page, name).bounding_box()
             icon = element(page, f"{name}-icon").bounding_box()
@@ -148,6 +143,25 @@ def resize(page, host):
     rows, cols = host.sizes[-1]
     element(page, "session-info").click()
     expect(element(page, "size")).to_contain_text(re.compile(rf"{cols}\D+{rows}"))
+    # The qualified provider reports no PTY scope: the operator chooses the program and its folder.
+    expect(element(page, "shell")).to_have_text("Set by the operator")
+    expect(element(page, "directory")).to_have_text("Set by the operator")
+
+
+def authorized_scope(page, host):
+    """A provider with an authorized PTY scope (NEOC-614) reports the login shell and folder the card shows."""
+    output(page, "Last login: Thu Dec 3 at 09:38")
+    output(page, "docs/rollout.md")
+    element(page, "session-info").click()
+    sheet = element(page, "session-sheet")
+    expect(sheet).to_be_visible()
+    expect(element(page, "shell")).to_have_text(CARD_SCOPE["shell"])
+    expect(element(page, "directory")).to_have_text(CARD_SCOPE["directory"])
+    expect(element(page, "info-state")).to_have_text("Running")
+    expect(element(page, "done")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(sheet).to_be_hidden()
+    expect(element(page, "input")).to_be_focused()
 
 
 def late_initial_fit(page, host):
@@ -317,6 +331,7 @@ CHECKS = (
     (touch_keys, COMPACT, True),
     (responsive_chrome, WIDE, True),
     (resize, WIDE, True),
+    (authorized_scope, LARGE_TABLET, True),
     (late_initial_fit, LARGE_TABLET, True),
     (reconnect, WIDE, True),
     (uncertain_write, WIDE, True),
@@ -331,18 +346,24 @@ CHECKS = (
 def run_check(browser, engine, public_dir, check, viewport, slash):
     host = TerminalFixture()
     host.change(available=check is not provider_retry)
+    if check is authorized_scope:
+        host.change(scope=CARD_SCOPE, greeting=CARD_OUTPUT)
     with serve(public_dir, host) as origin:
         large_tablet = viewport == LARGE_TABLET
         context = browser.new_context(viewport=viewport, has_touch=viewport == COMPACT or large_tablet,
                                       is_mobile=large_tablet, device_scale_factor=2 if large_tablet else 1)
         try:
             context.set_default_timeout(8000)
+            if check is late_initial_fit:
+                context.add_init_script(DELAYED_FIT_STATE)
             page = context.new_page()
             errors = []
 
             def local_only(route):
-                if check is late_initial_fit and route.request.url == origin + MOUNT + "/app.js":
-                    route.fulfill(body=DELAYED_FIT_MODULE, content_type="text/javascript")
+                if check is late_initial_fit and re.search(r"/assets/[^/]+\.js$", route.request.url):
+                    bundle = route.fetch().text()
+                    assert bundle.count(DELAYED_FIT_PATCH[0]) == 1, "expected one FitAddon in the bundle"
+                    route.fulfill(body=bundle.replace(*DELAYED_FIT_PATCH), content_type="text/javascript")
                 elif route.request.url.startswith(origin + "/"):
                     route.continue_()
                 else:
@@ -367,9 +388,8 @@ def main():
     parser.add_argument("--public-dir", type=Path, required=True)
     parser.add_argument("--executable", type=Path, help="use a locally installed browser executable")
     args = parser.parse_args()
-    for relative in ("index.html", "app.js", "app.css"):
-        if not (args.public_dir / relative).is_file():
-            parser.error(f"the extracted public directory is missing {relative}")
+    if not (args.public_dir / "index.html").is_file() or not any((args.public_dir / "assets").glob("*.js")):
+        parser.error("the extracted public directory is missing index.html or its assets")
 
     failures = []
     with sync_playwright() as playwright:

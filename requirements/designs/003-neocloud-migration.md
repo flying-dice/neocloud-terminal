@@ -22,6 +22,10 @@ The provider controls its simultaneous-session cap, lease, per-write cap and out
 
 The provider does not return executable and directory metadata. The Session sheet marks those fields as configured by the operator and reports the current size, terminal type and status.
 
+## Fleet web implementation
+
+The window is built as a Svelte app on the shared Fleet UI Kit and follows the approved card: the leading large title with Session, New Session and More in round glass, the canvas inset on the window, and the touch keys under it. In the dark appearance the window takes the card's navy, with the canvas darker inside a hairline rim. The canvas draws its colours and type from the Kit's console island, and from 700 points wide it uses the card's larger iPad type. Following the [portfolio decisions of 12 December 2026](https://github.com/flying-dice/neocloud-apps/blob/main/design/2026-12-12-portfolio-decisions.md), the Session sheet shows the shell and starting folder when the provider reports an authorized PTY scope with the session. This state is built and checked against a fixture provider that plays the card's login shell. The qualified provider reports no scope, so the release keeps “Set by the operator”. The live wiring is tracked in [NEOC-614](https://flying-dice.atlassian.net/browse/NEOC-614).
+
 ## Verification
 
 The sealed preview passed eleven browser acceptance checks in Chromium and the same eleven in WebKit against the loopback API fixture. The original checks covered access controls, unavailable provider recovery, input and touch keys, resize, reconnect, ambiguous writes, replacement rollback, lease expiry and multiline paste. These checks exercise the packaged UI. On a separate disposable operator PTY, a Chromium window navigated away and the old session returned 404 within 900 ms.

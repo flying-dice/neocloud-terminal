@@ -25,9 +25,6 @@ jobs:
           python3 -I scripts/check_links.py requirements
           npm ci --ignore-scripts --no-audit --no-fund
           npm run build
-          node --check app/public/app.js
-          node --check app/public/connection.js
-          git diff --exit-code -- app/public/uikit.js app/public/uikit.css app/public/uikit-notices.txt app/public/xterm.css
       - name: Test the release packager
         run: python3 -m unittest discover -s tests
       - name: Fetch the pinned Linux packaging CLI

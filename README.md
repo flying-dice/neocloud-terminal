@@ -17,14 +17,13 @@ The provider sets the session count, inactivity lease and output retention. Use 
 
 ## Verification and packaging
 
+The window is a Svelte and Vite app on the shared Fleet UI Kit (`uikit-lit`). `npm run build` builds the pinned Kit, then writes the public assets to `app/public`, which is not committed. The release and browser jobs build them before packaging.
+
 ```sh
 python3 -I scripts/check_links.py requirements
 python3 -m unittest discover -s tests
 npm ci --ignore-scripts
 npm run build
-node --check app/public/app.js
-node --check app/public/connection.js
-git diff --exit-code -- app/public/uikit.js app/public/uikit-notices.txt app/public/xterm.css
 python3 scripts/package_release.py v0.1.0-preview.1 dist
 python3 scripts/package_sealed.py v0.1.0-preview.1 dist --neoc /path/to/neoc
 ```

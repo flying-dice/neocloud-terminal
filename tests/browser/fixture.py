@@ -12,6 +12,27 @@ MOUNT = "/apps/terminal"
 PROMPT = "fixture ready"
 UNAVAILABLE = {"code": "pty-provider-unavailable", "error": "The host provider is not answering."}
 
+# A provider with an authorized PTY scope (NEOC-614) opens the person's login shell and reports it. The qualified
+# provider runs the operator's fixed program and reports no scope.
+CARD_SCOPE = {"shell": "/bin/zsh", "directory": "/Users/sam"}
+
+
+def _prompt(path):
+    return f"\x1b[32msam@atlas\x1b[0m \x1b[34m{path}\x1b[0m \x1b[90m%\x1b[0m "
+
+
+# The approved card's session, as such a shell would print it (fixed bytes; nothing is run).
+CARD_OUTPUT = "\r\n".join((
+    "\x1b[90mLast login: Thu Dec 3 at 09:38\x1b[0m", "",
+    _prompt("~") + "pwd", "/Users/sam", "",
+    _prompt("~") + "cd Projects/atlas",
+    _prompt("~/Projects/atlas") + "ls",
+    "README.md  \x1b[34mSources\x1b[0m  \x1b[34mTests\x1b[0m  \x1b[34mdocs\x1b[0m", "",
+    _prompt("~/Projects/atlas") + "git status --short",
+    " \x1b[32mM\x1b[0m README.md", "\x1b[34m??\x1b[0m docs/rollout.md", "",
+    _prompt("~/Projects/atlas"),
+)).encode()
+
 
 class TerminalFixture:
     def __init__(self):
@@ -28,6 +49,8 @@ class TerminalFixture:
         self.disconnected_polls = 0
         self.refuse_close = False
         self.lose_next_ack = False
+        self.scope = None
+        self.greeting = f"{PROMPT}\r\n".encode()
 
     def change(self, **state):
         with self.changed:
@@ -65,9 +88,12 @@ class TerminalFixture:
             if not same:
                 self.session = f"fixture-{len(self.openings) + 1}"
                 self.window = window
-                self.output = bytearray(f"{PROMPT}\r\n".encode())
+                self.output = bytearray(self.greeting)
             self.openings.append(self.session)
-            return (200 if same else 201), {"id": self.session, "reconnected": same}
+            reply = {"id": self.session, "reconnected": same}
+            if self.scope is not None:
+                reply["scope"] = self.scope
+            return (200 if same else 201), reply
 
         if self.session is None or self.window != window:
             return 404, {"code": "no-such-session"}

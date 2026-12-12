@@ -18,6 +18,7 @@ export class TerminalConnection {
   window = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
   state = 'starting';
   session = null;
+  scope = null;
   offset = 0;
   pending = [];
   pendingBytes = 0;
@@ -55,12 +56,14 @@ export class TerminalConnection {
     try {
       await this.request('GET', 'session');
       if (generation !== this.generation) return;
-      const { id } = await this.request('POST', 'session', {});
+      const { id, scope } = await this.request('POST', 'session', {});
       if (generation !== this.generation) {
         void this.request('DELETE', 'session/' + id, null, true).catch(() => {});
         return;
       }
       this.session = id;
+      // A provider with an authorized PTY scope (NEOC-614) reports the shell and starting folder it opened.
+      this.scope = scope ?? null;
       this.offset = 0;
       this.sentSize = null;
       this.setState('running');
