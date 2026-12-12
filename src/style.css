@@ -15,20 +15,26 @@
   --ui-title-bar-large-title-offset: 0px;
 }
 
-/* One column (decision 003): title bar, canvas, state bar and keys 10 apart, buttons 8 from the top as on the card */
+/* One column (decision 003): title bar, canvas, state bar and keys 10 apart, buttons 8 from the top as on the phone card.
+   The iPad card sets its bar lower and the canvas a step further under it: title and round buttons centred 40-41 down,
+   the canvas's top edge at 74 */
 .terminal > .ui-workspace-pane { gap: 10px; padding: 6px 0 12px; }
+@media (width >= 700px) {
+  .terminal > .ui-workspace-pane { gap: 11px; padding-block-start: 15px; }
+}
 
-/* The canvas, state bar and keys 12 in on a phone as the card insets them, 16 from 700 to line up with the title */
+/* The canvas, state bar and keys 12 in on a phone as the card insets them, 23.5 on the iPad card */
 .terminal :is(.screen, .status, .keys) { margin-inline: 12px; }
 @media (width >= 700px) {
-  .terminal :is(.screen, .status, .keys) { margin-inline: 16px; }
+  .terminal :is(.screen, .status, .keys) { margin-inline: 23.5px; }
 }
 
 /* The card's output rows: 13 pt type 23.5 apart on the phone, body size 29 apart on the iPad (about 90 columns at 1032).
-   xterm draws its rows at exactly this line height (terminal.svelte.js) */
+   xterm draws its rows at exactly this line height (terminal.svelte.js). On the iPad card the text stands 24.5 in from the
+   canvas's edge and its first row is centred 33.5 under the canvas's top (the island's hairline, then 18 x 23.5 inside) */
 .terminal { --ui-console-font: 400 13px/23.5px var(--fleet-font-family-mono); }
 @media (width >= 700px) {
-  .terminal { --ui-console-font: 400 17px/29px var(--fleet-font-family-mono); }
+  .terminal { --ui-console-font: 400 17px/29px var(--fleet-font-family-mono); --ui-console-padding: 18px 23.5px; }
 }
 
 /* The canvas takes the rest of the column; xterm draws inside the console island's padding */
@@ -37,10 +43,12 @@
 /* xterm and the element it fits to fill that padding box */
 .canvas, .canvas .xterm { height: 100%; }
 
-/* xterm's scrolling viewport shows the island under the last partial row instead of its own black */
+/* Vendor integration (xterm.js), not restyling: xterm paints its scrolling viewport in its own theme black, so the
+   console island's surface would not show under the last partial row; transparent lets the Kit's island show through */
 .canvas .xterm-viewport { background: transparent; }
 
-/* 16 px keeps iOS from zooming into xterm's hidden input */
+/* Vendor integration (xterm.js): xterm types into a hidden textarea of its own; iOS Safari zooms the page into any
+   field under 16 px when it takes focus, so the hidden field is 16 px (it is never drawn) */
 .canvas .xterm-helper-textarea { font-size: 16px; }
 
 /* Latest sits at the canvas's trailing foot, over the output */

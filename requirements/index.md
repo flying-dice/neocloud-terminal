@@ -44,6 +44,7 @@ Grounded in the user’s brief (a Swift-prototyped requirements vault in the sty
 
 - [Terminal sessions](designs/001-terminal-sessions.md) (API proposal; private to the window)
 - [Terminal window](designs/002-terminal-window.md) (UI; Swift prototype in [prototype/Terminal.swift](prototype/Terminal.swift))
+- [The More button the card does not draw](designs/004-more-button.md) (design note; product owner ruling of 13 December 2026, stories 010 and 016)
 
 ## Decisions
 
