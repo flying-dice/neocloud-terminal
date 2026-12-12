@@ -11,6 +11,8 @@
   --ui-console-surface: #0c1119;
   --ui-console-border: 1px solid #1e2531;
   --ui-title-bar-height: 48px;
+  /* The card's title sits level with its round buttons, not the Kit's 14 lower */
+  --ui-title-bar-large-title-offset: 0px;
 }
 
 /* One column (decision 003): title bar, canvas, state bar and keys 10 apart, buttons 8 from the top as on the card */
