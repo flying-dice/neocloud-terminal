@@ -11,6 +11,19 @@ from fixture import CARD_OUTPUT, CARD_SCOPE, MOUNT, PROMPT, TerminalFixture, ser
 WIDE = {"width": 1024, "height": 768}
 COMPACT = {"width": 320, "height": 560}
 LARGE_TABLET = {"width": 1032, "height": 1376}
+# The approved card's output rows: 29 pt apart in 17 pt type on the iPad (and the desktop, the iPad scaled up), 23.5 pt
+# apart in 13 pt type on the phone, as the console island declares them.
+CARD_ROWS = ((834, 1194, 17, 29), (980, 640, 17, 29), (1032, 1376, 17, 29), (1280, 900, 17, 29), (1376, 1032, 17, 29),
+             (393, 852, 13, 23.5), (360, 740, 13, 23.5))
+ROW_PITCH = """() => {
+    const rows = [...document.querySelectorAll('[data-testid="terminal-canvas"] .xterm-rows > div')]
+        .map(row => row.getBoundingClientRect().top);
+    const style = getComputedStyle(document.querySelector('[data-testid="terminal-screen"]'));
+    return {width: innerWidth, rows: rows.length, pitch: (rows[rows.length - 1] - rows[0]) / (rows.length - 1),
+            declared: parseFloat(style.lineHeight), size: parseFloat(style.fontSize),
+            // Rows fall on whole device pixels: 23.5 pt is 47 pixels at 2x and 24 at 1x.
+            drawn: Math.round(parseFloat(style.lineHeight) * devicePixelRatio) / devicePixelRatio};
+}"""
 
 # Hold xterm's fit until the test releases it: the bundle's FitAddon.proposeDimensions answers nothing until then.
 DELAYED_FIT_STATE = "window.terminalFitFixture = { blocked: 0, ready: false };"
@@ -162,6 +175,22 @@ def authorized_scope(page, host):
     page.keyboard.press("Enter")
     expect(sheet).to_be_hidden()
     expect(element(page, "input")).to_be_focused()
+
+
+def row_pitch(page, host):
+    """xterm draws its rows at the console's declared line height, which is the card's pitch, at every size class."""
+    output(page, "docs/rollout.md")
+    for width, height, size, pitch in CARD_ROWS:
+        page.set_viewport_size({"width": width, "height": height})
+        deadline = monotonic() + 4
+        while True:
+            measured = page.evaluate(ROW_PITCH)
+            settled = measured["width"] == width and abs(measured["pitch"] - measured["drawn"]) <= 0.05
+            if settled or monotonic() >= deadline:
+                break
+            page.wait_for_timeout(25)
+        assert measured["size"] == size and measured["declared"] == pitch, (width, measured)
+        assert measured["rows"] > 2 and abs(measured["pitch"] - measured["drawn"]) <= 0.05, (width, measured)
 
 
 def late_initial_fit(page, host):
@@ -332,6 +361,8 @@ CHECKS = (
     (responsive_chrome, WIDE, True),
     (resize, WIDE, True),
     (authorized_scope, LARGE_TABLET, True),
+    (row_pitch, LARGE_TABLET, True),
+    (row_pitch, WIDE, True),
     (late_initial_fit, LARGE_TABLET, True),
     (reconnect, WIDE, True),
     (uncertain_write, WIDE, True),
@@ -346,7 +377,7 @@ CHECKS = (
 def run_check(browser, engine, public_dir, check, viewport, slash):
     host = TerminalFixture()
     host.change(available=check is not provider_retry)
-    if check is authorized_scope:
+    if check in (authorized_scope, row_pitch):
         host.change(scope=CARD_SCOPE, greeting=CARD_OUTPUT)
     with serve(public_dir, host) as origin:
         large_tablet = viewport == LARGE_TABLET

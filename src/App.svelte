@@ -65,7 +65,7 @@
 
   <dialog bind:this={elements.info} class="ui-sheet ui-sheet--form session" aria-labelledby="info-title" data-testid="terminal-session-sheet"
     onclose={focusTerminal}>
-    <header class="ui-title-bar ui-title-bar--centered">
+    <header class="ui-title-bar ui-title-bar--centered ui-sheet-header">
       <h2 id="info-title" class="ui-title-bar-title">Session</h2>
       <div class="ui-title-bar-actions">
         <!-- svelte-ignore a11y_autofocus (Done is the sheet's one action) -->

@@ -11,8 +11,6 @@
   --ui-console-surface: #0c1119;
   --ui-console-border: 1px solid #1e2531;
   --ui-title-bar-height: 48px;
-  /* The window follows the visual viewport, so an on-screen keyboard shortens the terminal instead of covering it */
-  height: var(--window-height, 100dvh);
 }
 
 /* One column (decision 003): title bar, canvas, state bar and keys 10 apart, buttons 8 from the top as on the card */
@@ -24,9 +22,11 @@
   .terminal :is(.screen, .status, .keys) { margin-inline: 16px; }
 }
 
-/* The card's iPad draws its output at body size (about 90 columns at 1032); the phone keeps the kit's 13/18 */
+/* The card's output rows: 13 pt type 23.5 apart on the phone, body size 29 apart on the iPad (about 90 columns at 1032).
+   xterm draws its rows at exactly this line height (terminal.svelte.js) */
+.terminal { --ui-console-font: 400 13px/23.5px var(--fleet-font-family-mono); }
 @media (width >= 700px) {
-  .terminal { --ui-console-font: 400 17px/24px var(--fleet-font-family-mono); }
+  .terminal { --ui-console-font: 400 17px/29px var(--fleet-font-family-mono); }
 }
 
 /* The canvas takes the rest of the column; xterm draws inside the console island's padding */
@@ -66,20 +66,11 @@
   .terminal .keys { margin-inline: 2px; }
 }
 
-/* From 700 a fine pointer hides the keys, unless the device also reports touch */
-@media (width >= 700px) and (hover: hover) and (pointer: fine) {
-  .keys { display: none; }
-}
-/* ...and a device that reports touch keeps them at any width */
-@media (width >= 700px) and (any-pointer: coarse) {
-  .keys { display: grid; }
-}
-
 /* The Session sheet as the prototype draws it: up to 540 wide on the grouped canvas, so its island shows */
 .session { --ui-sheet-max-width: 540px; --ui-sheet-surface: var(--fleet-background-grouped); }
 
-/* Its bar (centred title, Done) spans the sheet's top edge */
-.session > .ui-title-bar { margin: -8px -16px 4px; }
+/* Its bar (centred title, Done) 8 down from the sheet's top edge, 4 above the section */
+.session { --ui-sheet-header-offset: 8px; --ui-sheet-header-gap: 4px; }
 
 /* The confirmation is the prototype's 270 pt alert */
 .confirm { --ui-sheet-max-width: 270px; }
